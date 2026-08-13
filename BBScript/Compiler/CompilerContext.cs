@@ -3,11 +3,11 @@
 public class CompilerContext
 {
     public List<byte> Bytecode;
-    public Dictionary<int, string> JumpEntryTable;
+    public Dictionary<string, Dictionary<int, string>> JumpEntryTable;
 
     public CompilerContext()
     {
         Bytecode = new List<byte>();
-        JumpEntryTable = new Dictionary<int, string>();
+        JumpEntryTable = new Dictionary<string, Dictionary<int, string>>();
     }
 }

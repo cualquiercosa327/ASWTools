@@ -65,7 +65,10 @@ abstract class Program
         var config = JsonSerializer.Deserialize<BBSConfig>(File.ReadAllText(verbs.Config), options);
 
         if (config == null) return;
-        
+
+        BBSConfig.Instance.MTFS = config.MTFS;
+        BBSConfig.Instance.MTFSVersionMajor = config.MTFSVersionMajor;
+        BBSConfig.Instance.MTFSVersionMinor = config.MTFSVersionMinor;
         BBSConfig.Instance.JumpTableEntries = config.JumpTableEntries;
         BBSConfig.Instance.Variables = config.Variables;
         BBSConfig.Instance.Enums = config.Enums;

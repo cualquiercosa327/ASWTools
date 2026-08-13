@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿using System.Collections.Immutable;
+using System.Text;
+using BBScript.Config;
 using Pidgin;
 using Pidgin.Comment;
 using static Pidgin.Parser;
@@ -20,7 +22,8 @@ public static class BBSCompiler
     private static readonly Parser<char, char> _semicolon = Tok(';');
     private static readonly Parser<char, char> _quote = Tok('"');
 
-    private static readonly Parser<char, Unit> _skipWhitespaceAndComments = CommentParser.SkipBlockComment(String("/*"), String("*/"))
+    private static readonly Parser<char, Unit> _skipWhitespaceAndComments = CommentParser
+        .SkipBlockComment(String("/*"), String("*/"))
         .Or(CommentParser.SkipLineComment(String("//")))
         .Or(CommentParser.SkipNestedBlockComment(String("/*"), String("*/")))
         .Or(Whitespace.IgnoreResult())
@@ -71,28 +74,113 @@ public static class BBSCompiler
         from insts in _inst.Many()
         select insts.ToArray();
 
+    private static uint ActionHash(string str)
+    {
+        uint hash = 0;
+        foreach (var c in str)
+        {
+            var b = (byte)c;
+            if (c >= 'a')
+            {
+                b -= 0x20;
+            }
+
+            hash = hash * 0x1f + b;
+        }
+
+        return hash;
+    }
+    
     public static byte[] Compile(string source, bool bigEndian = false)
     {
         var bbs = ParseOrThrow(source);
 
         var context = new CompilerContext();
+        if (BBSConfig.Instance.JumpTableEntries != null)
+        {
+            foreach (var jumpTableEntry in BBSConfig.Instance.JumpTableEntries)
+            {
+                context.JumpEntryTable[jumpTableEntry] = new Dictionary<int, string>();
+            }
+        }
         foreach (var inst in bbs)
         {
             inst.Compile(context, bigEndian);
         }
 
         var output = new List<byte>();
-        var entryCount = BitConverter.GetBytes(context.JumpEntryTable.Count).ToList();
-        if (bigEndian) entryCount.Reverse();
-        output.AddRange(entryCount);
-        foreach (var jumpEntry in context.JumpEntryTable)
+
+        if (BBSConfig.Instance.MTFS)
         {
-            output.AddRange(Encoding.ASCII.GetBytes(jumpEntry.Value));
-            for (var i = 0; i < 32 - jumpEntry.Value.Length; i++) output.Add(0);
-            var jumpEntryPos = BitConverter.GetBytes(jumpEntry.Key).ToList();
-            if (bigEndian) jumpEntryPos.Reverse();
-            output.AddRange(jumpEntryPos);
+            var magic = BitConverter.GetBytes(542327362).ToList();
+            if (bigEndian) magic.Reverse();
+            output.AddRange(magic);
+
+            var versionMajor = BitConverter.GetBytes(BBSConfig.Instance.MTFSVersionMajor).ToList();
+            if (bigEndian) versionMajor.Reverse();
+            output.AddRange(versionMajor);
+
+            var versionMinor = BitConverter.GetBytes(BBSConfig.Instance.MTFSVersionMinor).ToList();
+            if (bigEndian) versionMinor.Reverse();
+            output.AddRange(versionMinor);
+
+            output.AddRange(new byte[20]);
+
+            int idx = 0;
+            long offset = 64;
+
+            foreach (var jumpEntryTable in context.JumpEntryTable.Values)
+            {
+                var idxList = BitConverter.GetBytes(idx).ToList();
+                if (bigEndian) idxList.Reverse();
+                output.AddRange(idxList);
+                var count = BitConverter.GetBytes(jumpEntryTable.Count).ToList();
+                if (bigEndian) count.Reverse();
+                output.AddRange(count);
+                var offsetList = BitConverter.GetBytes(offset).ToList();
+                if (bigEndian) offsetList.Reverse();
+                output.AddRange(offsetList);
+                offset += jumpEntryTable.Count * 8;
+                idx++;
+            }
+
+            var scriptOffset = 64 + context.JumpEntryTable.Values.Sum(jet => jet.Count) * 8;
+            
+            foreach (var jumpEntryTable in context.JumpEntryTable.Values)
+            {
+                var hashedEntryTable = jumpEntryTable.ToImmutableSortedDictionary(
+                    kvp => ActionHash(kvp.Value),
+                    kvp => kvp.Key
+                );
+                foreach (var jumpEntry in hashedEntryTable)
+                {
+                    var hash = BitConverter.GetBytes(jumpEntry.Key).ToList();
+                    if (bigEndian) hash.Reverse();
+                    output.AddRange(hash);
+                    var offsetList = BitConverter.GetBytes(jumpEntry.Value + scriptOffset).ToList();
+                    if (bigEndian) offsetList.Reverse();
+                    output.AddRange(offsetList);
+                }
+            }
         }
+        else
+        {
+            foreach (var jumpEntryTable in context.JumpEntryTable.Values)
+            {
+                var entryCount = BitConverter.GetBytes(jumpEntryTable.Count).ToList();
+                if (bigEndian) entryCount.Reverse();
+                output.AddRange(entryCount);
+                foreach (var jumpEntry in jumpEntryTable)
+                {
+                    output.AddRange(Encoding.ASCII.GetBytes(jumpEntry.Value));
+                    for (var i = 0; i < 32 - jumpEntry.Value.Length; i++) output.Add(0);
+                    var jumpEntryPos = BitConverter.GetBytes(jumpEntry.Key).ToList();
+                    if (bigEndian) jumpEntryPos.Reverse();
+                    output.AddRange(jumpEntryPos);
+                }
+            }
+        }
+
 
         output.AddRange(context.Bytecode);
         return output.ToArray();

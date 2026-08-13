@@ -9,7 +9,17 @@ public static class BBSDecompiler
     {
         var jumpTableSize = bigEndian ? reader.ReadInt32BE() : bigEndian ? reader.ReadInt32BE() : reader.ReadInt32();
 
-        reader.BaseStream.Position = jumpTableSize * 0x24 + 0x4;
+        if (jumpTableSize == 542327362)
+        {
+            reader.BaseStream.Position = 0x34;
+            var funcCount = bigEndian ? reader.ReadInt32BE() : bigEndian ? reader.ReadInt32BE() : reader.ReadInt32();
+            var funcStart = bigEndian ? reader.ReadInt32BE() : bigEndian ? reader.ReadInt32BE() : reader.ReadInt32();
+            reader.BaseStream.Position = funcStart + funcCount * 8;
+        }
+        else
+        {
+            reader.BaseStream.Position = jumpTableSize * 0x24 + 0x4;
+        }
 
         var indentLevel = 0;
 

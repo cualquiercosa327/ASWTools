@@ -32,7 +32,10 @@ public class BBSInst : BBS
     {
         if (BBSConfig.Instance.JumpTableEntries!.Contains(Name))
         {
-            context.JumpEntryTable[context.Bytecode.Count] = (Args[0] as BBSStrExpr)!.Value;
+            if (!context.JumpEntryTable[Name].ContainsValue((Args[0] as BBSStrExpr)!.Value))
+            {
+                context.JumpEntryTable[Name][context.Bytecode.Count] = (Args[0] as BBSStrExpr)!.Value;
+            }
         }
 
         Instruction? instruction = null;
@@ -283,7 +286,8 @@ public class BBSVarExpr : BBSEnumExpr
 
     public override void Compile(CompilerContext context, bool bigEndian = false)
     {
-        var type = BitConverter.GetBytes(2).ToList();
+        var magic = BBSConfig.Instance.MTFS ? 1 : 2;
+        var type = BitConverter.GetBytes(magic).ToList();
         if (bigEndian) type.Reverse();
         context.Bytecode.AddRange(type);
         if (BBSConfig.Instance.Variables!.TryGetValue(Name, out var value) || int.TryParse(Name[4..], out value))
