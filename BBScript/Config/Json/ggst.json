@@ -433,7 +433,8 @@
         "VAR_Is3on3ChangeRequestPlayer": 427,
         "VAR_ForceWSBFlg": 428,
         "VAR_3on3ExecSkillIsRoleBonus": 429,
-        "VAR_DmgElectricBlue": 430
+        "VAR_DmgElectricBlue": 430,
+        "VAR_IsAttackCollision": 438
     },
     "Enums": {
         "ADAT_TYPE": {
@@ -2703,7 +2704,7 @@
             "RCU_AllNG": 0,
             "RCU_AllOK": 1,
             "RCU_AllNGWithBatten": 2,
-            "RCU_RedOnlyWithBatten": 2
+            "RCU_RedOnlyWithBatten": 3
         },
         "WLDSTP": {
             "WLDSTP_Simple": 0,
@@ -3745,7 +3746,7 @@
         "77": {
             "Size": 36,
             "Name": "PreFuncBegin",
-            "Indent": "None",
+            "Indent": "ScopeBegin",
             "Args": [
                 {
                     "Type": "C32BYTE",
@@ -3756,7 +3757,7 @@
         "78": {
             "Size": 36,
             "Name": "PostFuncBegin",
-            "Indent": "None",
+            "Indent": "ScopeBegin",
             "Args": [
                 {
                     "Type": "C32BYTE",
@@ -7610,6 +7611,16 @@
                 {
                     "Type": "S32",
                     "Name": "arg3"
+                }
+            ]
+        },
+        "517": {
+            "Name": "Event_BGMRequest2",
+            "Indent": "None",
+            "Args": [
+                {
+                    "Type": "C32BYTE",
+                    "Name": "name"
                 }
             ]
         },
@@ -15389,6 +15400,16 @@
                 }
             ]
         },
+        "1330": {
+            "Size": 12,
+            "Indent": "None",
+            "Args": [
+                {
+                    "Type": "C32BYTE",
+                    "Name": "val0"
+                }
+            ]
+        },
         "1333": {
             "Size": 8,
             "Name": "EnableStanding",
@@ -15810,6 +15831,16 @@
         "1371": {
             "Size": 8,
             "Name": "EnableAll",
+            "Indent": "None",
+            "Args": [
+                {
+                    "Type": "BOOL",
+                    "Name": "val"
+                }
+            ]
+        },
+        "1372": {
+            "Size": 8,
             "Indent": "None",
             "Args": [
                 {
@@ -16328,6 +16359,21 @@
             "Args": [
                 {
                     "Type": "BOOL",
+                    "Name": "val"
+                }
+            ]
+        },
+        "1451": {
+            "Size": 8,
+            "Name": "SkillStylishUnk",
+            "Indent": "None",
+            "Args": [
+                {
+                    "Type": "S32",
+                    "Name": "val"
+                },
+                {
+                    "Type": "S32",
                     "Name": "val"
                 }
             ]
