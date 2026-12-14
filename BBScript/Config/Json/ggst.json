@@ -434,6 +434,7 @@
         "VAR_ForceWSBFlg": 428,
         "VAR_3on3ExecSkillIsRoleBonus": 429,
         "VAR_DmgElectricBlue": 430,
+        "VAR_ERendaChain": 435,
         "VAR_IsAttackCollision": 438
     },
     "Enums": {
@@ -15402,6 +15403,7 @@
         },
         "1330": {
             "Size": 12,
+            "Name": "StylishRecipeTextAdd",
             "Indent": "None",
             "Args": [
                 {
